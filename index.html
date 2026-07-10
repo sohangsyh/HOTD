@@ -1519,6 +1519,7 @@
         const arrowsLayer = document.getElementById('arrows-layer');
         const timelineContainer = document.getElementById('timeline-container');
         const progressLine = document.getElementById('timeline-progress');
+        let dropdownOpenedAt = 0;
 
         // Title labels that define the major segments
         const TITLE_LABELS = [
@@ -1701,7 +1702,12 @@
                 segment.appendChild(label);
                 if (group.subtitles.length > 0) segment.appendChild(dropdown);
 
-                segment.onclick = () => {
+                segment.onclick = (e) => {
+                    // Stop this click from ever reaching the document-level
+                    // "close on outside click" listener below -- otherwise a
+                    // touch/click quirk could make the dropdown we're about to
+                    // open get closed again by that same tap.
+                    e.stopPropagation();
                     // Clicking a title jumps to that beat, and pops the subtitle
                     // dropdown up above the timeline for further navigation.
                     updateStep(group.titleIndex);
@@ -1710,6 +1716,7 @@
                     if (!isOpen && group.subtitles.length > 0) {
                         segment.classList.add('dropdown-open');
                         repositionDropdown(segment);
+                        dropdownOpenedAt = Date.now();
                     }
                 };
 
@@ -1732,8 +1739,11 @@
             });
         }
 
-        // Close an open subtitle dropdown when tapping/clicking anywhere outside the timeline
+        // Close an open subtitle dropdown when tapping/clicking anywhere outside the timeline.
+        // The 350ms guard absorbs any stray/duplicate click some mobile browsers fire right
+        // after the tap that opened it, so the dropdown doesn't flash shut immediately.
         document.addEventListener('click', (e) => {
+            if (Date.now() - dropdownOpenedAt < 350) return;
             if (!e.target.closest('.title-segment')) {
                 document.querySelectorAll('.title-segment.dropdown-open').forEach(s => s.classList.remove('dropdown-open'));
             }
