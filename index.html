@@ -561,9 +561,8 @@
             z-index: 100;
             width: max-content;
             max-width: 95vw;
-            max-height: calc(100vh - 16px);
             overflow-x: auto;
-            overflow-y: hidden;
+            overflow-y: visible;
             box-shadow: 0 -10px 30px rgba(0,0,0,0.8);
         }
 
@@ -702,14 +701,15 @@
             header p { font-size: 8px; letter-spacing: 1.5px; }
 
             /* Timeline becomes a horizontally-scrollable strip; the toggle button is removed.
-               Segments get real width and can wrap to 2 lines so the label always has
-               enough room and never overlaps the fire-dot of the next segment. */
+               No fixed/max height on the wrapper or its segments -- they size to content,
+               so a heading/subheading is never clipped, however tall it needs to be. */
             .timeline-wrapper {
                 display: flex;
                 align-items: flex-start;
-                height: 80px;
+                height: auto;
+                min-height: 80px;
                 overflow-x: auto;
-                overflow-y: hidden;
+                overflow-y: visible;
                 -webkit-overflow-scrolling: touch;
                 justify-content: flex-start;
                 scrollbar-width: thin;
