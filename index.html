@@ -477,11 +477,6 @@
             z-index: 3;
         }
 
-        .title-segment:hover .subtitle-dropdown,
-        .title-segment.dropdown-open .subtitle-dropdown {
-            display: flex;
-        }
-
         /* Three.js-style canvas fire dot */
         .fire-dot {
             position: relative;
@@ -544,26 +539,32 @@
         .title-segment:hover .title-label { color: #ffffff; }
         .title-segment.active .title-label { color: #f1b814 !important; text-shadow: 0 0 8px rgba(241,184,20,0.3); }
 
-        /* Subtitle dropdown panel. Uses position: fixed (with left/top set by JS in
-           repositionDropdown) instead of position: absolute so it is never clipped by
-           the timeline's horizontally-scrolling container -- this matters on mobile
-           where .timeline-wrapper has overflow-x: auto. */
-        .subtitle-dropdown {
+        /* Shared subtitle strip: a single dedicated area pinned directly above the
+           timeline row (position set by JS in positionSubtitleBar, based on the
+           timeline row's real rendered height), showing the subtitles for whichever
+           title was last clicked. Because there is only one of these -- separate
+           from every title segment -- it can never overlap a title's own label. */
+        .subtitle-bar {
             display: none;
             position: fixed;
-            flex-direction: row;
-            flex-wrap: nowrap;
-            justify-content: center;
-            gap: 0;
-            background: rgba(5, 5, 10, 0.97);
-            border: 1px solid rgba(241, 184, 20, 0.25);
-            border-bottom: none;
+            left: 0;
+            right: 0;
+            bottom: 72px;
             z-index: 100;
-            width: max-content;
-            max-width: 95vw;
+            justify-content: center;
+            background: rgba(5, 5, 10, 0.97);
+            border-top: 1px solid rgba(241, 184, 20, 0.25);
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.8);
             overflow-x: auto;
             overflow-y: visible;
-            box-shadow: 0 -10px 30px rgba(0,0,0,0.8);
+        }
+        .subtitle-bar.open { display: flex; }
+
+        .subtitle-group {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            margin: 0 auto;
         }
 
         .subtitle-node {
@@ -732,7 +733,6 @@
                 line-height: 1.2;
                 max-width: 84px;
             }
-            .title-segment:hover .subtitle-dropdown { display: flex; }
 
             .profile-card { padding: 5px 8px; font-size: 10px; gap: 7px; margin-bottom: 3px; }
             .profile-avatar { width: 24px; height: 24px; font-size: 9px; }
@@ -768,7 +768,6 @@
             .fire-dot { width: 14px; height: 14px; }
             .title-segment { min-height: 62px; padding: 6px 5px 5px; min-width: 84px; }
             .title-label { font-size: 8.5px; max-width: 76px; }
-            .subtitle-dropdown { max-width: 95vw; }
 
             .profile-card { padding: 4px 6px; font-size: 9px; gap: 6px; margin-bottom: 2px; }
             .profile-avatar { width: 22px; height: 22px; font-size: 8px; }
@@ -913,7 +912,12 @@
         </div>
     </div>
 
-    <!-- MAIN INTERACTIVE TRACK: TITLE SEGMENTS WITH HOVER SUBTITLES -->
+    <!-- Shared subtitle strip: shows the subtitles for whichever title was last
+         clicked. It's one dedicated area pinned above the timeline row (not part
+         of any individual title segment), so title and subtitle never overlap. -->
+    <div class="subtitle-bar" id="subtitle-bar"></div>
+
+    <!-- MAIN INTERACTIVE TRACK: TITLE SEGMENTS -->
     <div class="controls-bar" id="scroll-timeline-container">
         <div class="timeline-wrapper" id="timeline-container">
             <div class="timeline-line"></div>
@@ -1647,9 +1651,31 @@
 
         function makeTitleFire() { return makeFirDot(); }
         function makeSubFire() { return makeFirDot(); }
+        // The single shared strip that shows subtitles for whichever title was last
+        // clicked. Because there's only one of it -- pinned directly above the
+        // timeline row, never inside/near any individual title segment -- title and
+        // subtitle can never land on top of each other.
+        const subtitleBar = document.getElementById('subtitle-bar');
+        const controlsBarEl = document.getElementById('scroll-timeline-container');
+
+        function positionSubtitleBar() {
+            const h = controlsBarEl.getBoundingClientRect().height;
+            subtitleBar.style.bottom = `${h}px`;
+        }
+
+        function openSubtitleBar(contentEl) {
+            subtitleBar.replaceChildren(contentEl);
+            positionSubtitleBar();
+            subtitleBar.classList.add('open');
+        }
+
+        function closeSubtitleBar() {
+            subtitleBar.classList.remove('open');
+            document.querySelectorAll('.title-segment.dropdown-open').forEach(s => s.classList.remove('dropdown-open'));
+        }
+
         function setupTimeline() {
             const groups = buildGroups();
-            const totalGroups = groups.length;
 
             groups.forEach((group, gi) => {
                 const titleEvent = timelineEvents[group.titleIndex];
@@ -1663,76 +1689,79 @@
                 label.className = 'title-label';
                 label.textContent = titleEvent.label;
 
-                // Subtitle dropdown (shown on hover)
-                const dropdown = document.createElement('div');
-                dropdown.className = 'subtitle-dropdown';
-
-                group.subtitles.forEach(subIdx => {
-                    const subEvent = timelineEvents[subIdx];
-                    const subNode = document.createElement('div');
-                    subNode.className = 'subtitle-node';
-                    subNode.dataset.eventIndex = subIdx;
-
-                    const subDot = makeSubFire();
-
-                    const subLabel = document.createElement('div');
-                    subLabel.className = 'subtitle-label';
-                    subLabel.textContent = subEvent.label;
-
-                    subNode.appendChild(subDot);
-                    subNode.appendChild(subLabel);
-                    subNode.onclick = (e) => {
-                        e.stopPropagation();
-                        updateStep(subIdx);
-                        segment.classList.remove('dropdown-open');
-                    };
-                    subNode.addEventListener('mouseenter', () => {
-                        const subDot = subNode.querySelector('.fire-dot');
-                        setFireDotActive(subDot, true);
-                    });
-                    subNode.addEventListener('mouseleave', () => {
-                        if (!subNode.classList.contains('active')) {
-                            const subDot = subNode.querySelector('.fire-dot');
-                            setFireDotActive(subDot, false);
-                        }
-                    });
-                    dropdown.appendChild(subNode);
-                });
-
                 segment.appendChild(dot);
                 segment.appendChild(label);
-                if (group.subtitles.length > 0) segment.appendChild(dropdown);
+
+                // Build this group's subtitle list once, but keep it detached --
+                // it only ever lives inside the single shared #subtitle-bar, moved
+                // there on click, so it never visually overlaps its own title.
+                if (group.subtitles.length > 0) {
+                    const subtitleGroupEl = document.createElement('div');
+                    subtitleGroupEl.className = 'subtitle-group';
+
+                    group.subtitles.forEach(subIdx => {
+                        const subEvent = timelineEvents[subIdx];
+                        const subNode = document.createElement('div');
+                        subNode.className = 'subtitle-node';
+                        subNode.dataset.eventIndex = subIdx;
+
+                        const subDot = makeSubFire();
+
+                        const subLabel = document.createElement('div');
+                        subLabel.className = 'subtitle-label';
+                        subLabel.textContent = subEvent.label;
+
+                        subNode.appendChild(subDot);
+                        subNode.appendChild(subLabel);
+                        subNode.onclick = (e) => {
+                            e.stopPropagation();
+                            updateStep(subIdx);
+                            closeSubtitleBar();
+                        };
+                        subNode.addEventListener('mouseenter', () => {
+                            const subDot = subNode.querySelector('.fire-dot');
+                            setFireDotActive(subDot, true);
+                        });
+                        subNode.addEventListener('mouseleave', () => {
+                            if (!subNode.classList.contains('active')) {
+                                const subDot = subNode.querySelector('.fire-dot');
+                                setFireDotActive(subDot, false);
+                            }
+                        });
+                        subtitleGroupEl.appendChild(subNode);
+                    });
+
+                    group.subtitleGroupEl = subtitleGroupEl;
+                }
 
                 segment.onclick = (e) => {
                     // Stop this click from ever reaching the document-level
                     // "close on outside click" listener below -- otherwise a
-                    // touch/click quirk could make the dropdown we're about to
-                    // open get closed again by that same tap.
+                    // touch/click quirk could make the bar we're about to open
+                    // get closed again by that same tap.
                     e.stopPropagation();
-                    // Clicking a title jumps to that beat, and pops the subtitle
-                    // dropdown up above the timeline for further navigation.
+                    // Clicking a title jumps to that beat, and pops its subtitles
+                    // up in the dedicated strip above the timeline.
                     updateStep(group.titleIndex);
                     const isOpen = segment.classList.contains('dropdown-open');
                     document.querySelectorAll('.title-segment.dropdown-open').forEach(s => s.classList.remove('dropdown-open'));
-                    if (!isOpen && group.subtitles.length > 0) {
+                    if (!isOpen && group.subtitleGroupEl) {
                         segment.classList.add('dropdown-open');
-                        repositionDropdown(segment);
+                        openSubtitleBar(group.subtitleGroupEl);
                         dropdownOpenedAt = Date.now();
+                    } else {
+                        closeSubtitleBar();
                     }
                 };
 
-                // Hover fire activation
+                // Hover only drives the fire-dot glow -- the subtitle bar itself
+                // is click-only, so it never pops up unexpectedly on touch devices.
                 segment.addEventListener('mouseenter', () => {
-                    const titleDot = segment.querySelector(':scope > .fire-dot');
-                    setFireDotActive(titleDot, true);
-                    repositionDropdown(segment);
+                    setFireDotActive(segment.querySelector(':scope > .fire-dot'), true);
                 });
                 segment.addEventListener('mouseleave', () => {
-                    // Only deactivate if not currently active step
-                    const isActive = segment.classList.contains('active');
-                    if (!isActive) {
-                        const titleDot = segment.querySelector(':scope > .fire-dot');
-                        setFireDotActive(titleDot, false);
+                    if (!segment.classList.contains('active')) {
+                        setFireDotActive(segment.querySelector(':scope > .fire-dot'), false);
                     }
                 });
 
@@ -1740,14 +1769,18 @@
             });
         }
 
-        // Close an open subtitle dropdown when tapping/clicking anywhere outside the timeline.
-        // The 350ms guard absorbs any stray/duplicate click some mobile browsers fire right
-        // after the tap that opened it, so the dropdown doesn't flash shut immediately.
+        // Close the subtitle bar when tapping/clicking anywhere outside it and outside
+        // the timeline. The 350ms guard absorbs any stray/duplicate click some mobile
+        // browsers fire right after the tap that opened it, so it doesn't flash shut.
         document.addEventListener('click', (e) => {
             if (Date.now() - dropdownOpenedAt < 350) return;
-            if (!e.target.closest('.title-segment')) {
-                document.querySelectorAll('.title-segment.dropdown-open').forEach(s => s.classList.remove('dropdown-open'));
+            if (!e.target.closest('.title-segment') && !e.target.closest('#subtitle-bar')) {
+                closeSubtitleBar();
             }
+        });
+
+        window.addEventListener('resize', () => {
+            if (subtitleBar.classList.contains('open')) positionSubtitleBar();
         });
 
         // Keep the magnified profile-avatar fully within the screen: point its
@@ -1772,33 +1805,6 @@
             if (avatar) setAvatarZoomOrigin(avatar);
         }, { passive: true });
 
-        // Position the (fixed-position) subtitle dropdown directly above its title
-        // segment, using real viewport coordinates so it is never clipped by the
-        // timeline's scrolling container and always stays fully on screen. Anchored
-        // by its BOTTOM edge (not top) so it doesn't need to know its own height in
-        // advance -- it just grows upward from a point just above the title, and can
-        // never land on top of / cover the title itself.
-        function repositionDropdown(segment) {
-            const dropdown = segment.querySelector(':scope > .subtitle-dropdown');
-            if (!dropdown) return;
-            const margin = 8;
-            const gap = 10;
-            const segRect = segment.getBoundingClientRect();
-            const ddRect = dropdown.getBoundingClientRect();
-            let left = segRect.left + (segRect.width / 2) - (ddRect.width / 2);
-            left = Math.max(margin, Math.min(left, window.innerWidth - ddRect.width - margin));
-            let bottom = window.innerHeight - segRect.top + gap;
-            bottom = Math.max(margin, bottom);
-            dropdown.style.left = `${left}px`;
-            dropdown.style.top = 'auto';
-            dropdown.style.bottom = `${bottom}px`;
-        }
-
-        // Keep an open dropdown aligned with its segment while the timeline scrolls horizontally
-        timelineContainer.addEventListener('scroll', () => {
-            const openSegment = document.querySelector('.title-segment.dropdown-open');
-            if (openSegment) repositionDropdown(openSegment);
-        }, { passive: true });
 
         function getGroupForIndex(index) {
             const groups = buildGroups();
