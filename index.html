@@ -561,6 +561,7 @@
             z-index: 100;
             width: max-content;
             max-width: 95vw;
+            max-height: calc(100vh - 16px);
             overflow-x: auto;
             overflow-y: hidden;
             box-shadow: 0 -10px 30px rgba(0,0,0,0.8);
@@ -1773,7 +1774,10 @@
 
         // Position the (fixed-position) subtitle dropdown directly above its title
         // segment, using real viewport coordinates so it is never clipped by the
-        // timeline's scrolling container and always stays fully on screen.
+        // timeline's scrolling container and always stays fully on screen. Anchored
+        // by its BOTTOM edge (not top) so it doesn't need to know its own height in
+        // advance -- it just grows upward from a point just above the title, and can
+        // never land on top of / cover the title itself.
         function repositionDropdown(segment) {
             const dropdown = segment.querySelector(':scope > .subtitle-dropdown');
             if (!dropdown) return;
@@ -1783,10 +1787,11 @@
             const ddRect = dropdown.getBoundingClientRect();
             let left = segRect.left + (segRect.width / 2) - (ddRect.width / 2);
             left = Math.max(margin, Math.min(left, window.innerWidth - ddRect.width - margin));
-            let top = segRect.top - ddRect.height - gap;
-            top = Math.max(margin, top);
+            let bottom = window.innerHeight - segRect.top + gap;
+            bottom = Math.max(margin, bottom);
             dropdown.style.left = `${left}px`;
-            dropdown.style.top = `${top}px`;
+            dropdown.style.top = 'auto';
+            dropdown.style.bottom = `${bottom}px`;
         }
 
         // Keep an open dropdown aligned with its segment while the timeline scrolls horizontally
