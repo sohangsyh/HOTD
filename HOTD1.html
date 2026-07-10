@@ -196,13 +196,57 @@
             background: rgba(0,0,0,0.2);
         }
 
-        /* Mobile-only "Detail" button (top-left of the map) that opens the full
-           description as a full-screen overlay, and the button that closes it. */
-        .detail-open-btn {
+        /* Mobile-only compact roster badges pinned to the left/right edges of the map
+           (Blacks on the left, Greens on the right) -- just a circular icon + name each,
+           so the map itself stays fully visible underneath. */
+        .edge-roster {
+            display: none;
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            max-height: 82%;
+            overflow-y: auto;
+            z-index: 15;
+            padding: 4px 2px;
+            scrollbar-width: none;
+        }
+        .edge-roster::-webkit-scrollbar { display: none; }
+        .edge-roster-black { left: 2px; }
+        .edge-roster-green { right: 2px; }
+
+        .edge-profile {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            width: 44px;
+        }
+        .edge-profile.fallen { opacity: 0.3; }
+        .edge-profile .profile-avatar {
+            width: 30px;
+            height: 30px;
+            font-size: 10px;
+            margin: 0;
+        }
+        .edge-profile-name {
+            font-size: 7px;
+            font-weight: 600;
+            color: #e4e4e7;
+            text-align: center;
+            line-height: 1.15;
+            max-width: 46px;
+            text-shadow: 0 0 4px rgba(0,0,0,0.95), 0 0 2px #000;
+        }
+
+        /* Mobile-only "Detail" button (top-left of the map) that opens the
+           description as a full-screen overlay, plus its close button. */
+        .map-action-btn {
             display: none;
             align-items: center;
             justify-content: center;
-            gap: 5px;
             background: rgba(9, 9, 12, 0.85);
             border: 1px solid rgba(241, 184, 20, 0.4);
             color: #f1b814;
@@ -217,11 +261,11 @@
             min-height: 40px;
             -webkit-tap-highlight-color: transparent;
         }
-        .detail-open-btn:active {
+        .map-action-btn:active {
             background: rgba(241, 184, 20, 0.15);
         }
 
-        .detail-close-btn {
+        .overlay-close-btn {
             display: none;
             align-self: flex-end;
             background: rgba(255, 255, 255, 0.05);
@@ -240,7 +284,7 @@
             right: 14px;
             -webkit-tap-highlight-color: transparent;
         }
-        body.detail-open .sidebar-left .detail-close-btn {
+        body.detail-open .sidebar-left .overlay-close-btn {
             display: flex;
         }
 
@@ -360,8 +404,16 @@
         .profile-avatar:hover,
         .profile-avatar:active {
             transform: scale(4);
-            z-index: 50;
+            z-index: 999;
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(241, 184, 20, 0.55);
+        }
+        /* Let the magnified avatar break out of any scroll-clipping ancestor so it's
+           never cut off or hidden behind other UI, however large it grows. */
+        .sidebar-right:has(.profile-avatar:hover),
+        .sidebar-right:has(.profile-avatar:active),
+        .edge-roster:has(.profile-avatar:hover),
+        .edge-roster:has(.profile-avatar:active) {
+            overflow: visible;
         }
         .profile-card.active-combatant .profile-avatar { border-color: rgba(241, 184, 20, 0.6); box-shadow: 0 0 6px rgba(241, 184, 20, 0.35); }
         .profile-avatar.faction-black { background-color: #2a0d0d; }
@@ -425,7 +477,8 @@
             z-index: 3;
         }
 
-        .title-segment:hover .subtitle-dropdown {
+        .title-segment:hover .subtitle-dropdown,
+        .title-segment.dropdown-open .subtitle-dropdown {
             display: flex;
         }
 
@@ -491,13 +544,13 @@
         .title-segment:hover .title-label { color: #ffffff; }
         .title-segment.active .title-label { color: #f1b814 !important; text-shadow: 0 0 8px rgba(241,184,20,0.3); }
 
-        /* Subtitle dropdown panel */
+        /* Subtitle dropdown panel. Uses position: fixed (with left/top set by JS in
+           repositionDropdown) instead of position: absolute so it is never clipped by
+           the timeline's horizontally-scrolling container -- this matters on mobile
+           where .timeline-wrapper has overflow-x: auto. */
         .subtitle-dropdown {
             display: none;
-            position: absolute;
-            bottom: 72px;
-            left: 50%;
-            transform: translateX(-50%);
+            position: fixed;
             flex-direction: row;
             flex-wrap: nowrap;
             justify-content: center;
@@ -587,7 +640,6 @@
             .sidebar-right { width: 280px; padding: 20px 15px; }
             .fire-dot { width: 18px; height: 18px; }
             .title-segment { height: 50px; }
-            .subtitle-dropdown { bottom: 65px; }
         }
 
         @media (max-width: 992px) {
@@ -600,14 +652,12 @@
 
             .map-container { order: 1; flex: 1 1 auto; min-height: 220px; }
 
+            /* Active Field Profiles: on mobile the full sidebar is hidden; a compact
+               reader-icon-and-name roster is shown instead along the map's edges
+               (see .edge-roster below), so the map itself is never covered. */
             .sidebar-right {
+                display: none;
                 order: 2;
-                width: 100%;
-                border-left: none;
-                border-top: 1px solid rgba(255, 255, 255, 0.07);
-                flex: 0 0 auto;
-                max-height: 38vh;
-                overflow-y: auto;
             }
 
             #scroll-timeline-container { order: 3; flex: 0 0 auto; }
@@ -642,6 +692,10 @@
                 z-index: 20;
             }
 
+            .edge-roster {
+                display: flex;
+            }
+
             header { order: 0; }
             header h1 { font-size: 24px; }
             header p { font-size: 8px; letter-spacing: 1.5px; }
@@ -668,6 +722,13 @@
             .profile-name { font-size: 10px; }
             .profile-sub { font-size: 8.5px; margin-top: 1px; }
 
+            /* Smaller magnification on mobile (well under half the viewport),
+               and the JS-set transform-origin keeps it from spilling off screen. */
+            .profile-avatar:hover,
+            .profile-avatar:active {
+                transform: scale(2.2);
+            }
+
             .subtitle-label { font-size: 8px; max-width: 70px; }
             .subtitle-node { width: 70px; padding: 8px 12px 6px; }
 
@@ -679,8 +740,6 @@
         }
 
         @media (max-width: 768px) {
-            .sidebar-right { width: 100%; max-height: 34vh; overflow-y: auto; }
-
             header { padding: 15px 10px; }
             header h1 { font-size: 20px; }
             header p { font-size: 7px; }
@@ -691,7 +750,7 @@
 
             .fire-dot { width: 14px; height: 14px; }
             .title-segment { height: 45px; font-size: 11px; padding: 0 4px; }
-            .subtitle-dropdown { bottom: 60px; max-width: 95vw; }
+            .subtitle-dropdown { max-width: 95vw; }
 
             .profile-card { padding: 4px 6px; font-size: 9px; gap: 6px; margin-bottom: 2px; }
             .profile-avatar { width: 22px; height: 22px; font-size: 8px; }
@@ -701,7 +760,6 @@
             .subtitle-node { width: 65px; padding: 6px 10px 5px; }
             .subtitle-label { font-size: 7px; max-width: 65px; }
 
-            .sidebar-left { max-height: 84px; padding: 8px 12px; }
             .event-panel { padding: 12px; }
             .event-type-tag { font-size: 7px; padding: 2px 4px; }
             .event-title { font-size: 12px; }
@@ -710,7 +768,6 @@
 
         @media (max-width: 480px) {
             body { padding: 0; }
-            .sidebar-right { width: 100%; max-height: 32vh; }
 
             header { padding: 12px 8px; }
             header h1 { font-size: 18px; margin: 0; }
@@ -724,11 +781,9 @@
             .event-type-tag { font-size: 6px; padding: 1px 3px; }
             .event-title { font-size: 11px; }
             .event-desc { font-size: 9.5px; }
-            .sidebar-left { max-height: 72px; padding: 6px 10px; }
 
             .fire-dot { width: 12px; height: 12px; }
             .title-segment { height: 40px; font-size: 10px; padding: 0 3px; }
-            .subtitle-dropdown { bottom: 55px; }
 
             .profile-card { padding: 3px 5px; font-size: 8px; gap: 5px; }
             .profile-avatar { width: 20px; height: 20px; font-size: 7px; }
@@ -769,7 +824,7 @@
     <div class="main-container">
         <!-- LEFT CONTROL BOARD -->
         <div class="sidebar-left">
-            <button class="detail-close-btn" id="detail-close-btn" aria-label="Close details" title="Close">✕</button>
+            <button class="overlay-close-btn" id="detail-close-btn" aria-label="Close details" title="Close">✕</button>
             <div class="info-panel">
                 <span class="event-type-tag" id="event-type">Phase</span>
                 <h2 class="event-title" id="event-title">Loading Matrix</h2>
@@ -790,7 +845,9 @@
 
         <!-- VECTOR MAP COMPONENT -->
         <div class="map-container">
-            <button class="detail-open-btn" id="detail-open-btn" title="View details">ℹ️ Detail</button>
+            <button class="map-action-btn detail-open-btn" id="detail-open-btn" title="View details">Detail</button>
+            <div class="edge-roster edge-roster-black" id="edge-roster-black"></div>
+            <div class="edge-roster edge-roster-green" id="edge-roster-green"></div>
             <svg viewBox="0 0 400 600">
                 <defs>
                     <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -1604,6 +1661,7 @@
                     subNode.onclick = (e) => {
                         e.stopPropagation();
                         updateStep(subIdx);
+                        segment.classList.remove('dropdown-open');
                     };
                     subNode.addEventListener('mouseenter', () => {
                         const subDot = subNode.querySelector('.fire-dot');
@@ -1622,7 +1680,17 @@
                 segment.appendChild(label);
                 if (group.subtitles.length > 0) segment.appendChild(dropdown);
 
-                segment.onclick = () => updateStep(group.titleIndex);
+                segment.onclick = () => {
+                    // Clicking a title jumps to that beat, and pops the subtitle
+                    // dropdown up above the timeline for further navigation.
+                    updateStep(group.titleIndex);
+                    const isOpen = segment.classList.contains('dropdown-open');
+                    document.querySelectorAll('.title-segment.dropdown-open').forEach(s => s.classList.remove('dropdown-open'));
+                    if (!isOpen && group.subtitles.length > 0) {
+                        segment.classList.add('dropdown-open');
+                        repositionDropdown(segment);
+                    }
+                };
 
                 // Hover fire activation
                 segment.addEventListener('mouseenter', () => {
@@ -1643,26 +1711,58 @@
             });
         }
 
-        // Keep the subtitle dropdown fully visible on screen even for title-segments near the edges
+        // Close an open subtitle dropdown when tapping/clicking anywhere outside the timeline
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.title-segment')) {
+                document.querySelectorAll('.title-segment.dropdown-open').forEach(s => s.classList.remove('dropdown-open'));
+            }
+        });
+
+        // Keep the magnified profile-avatar fully within the screen: point its
+        // transform-origin toward whichever screen edge it's closest to, so it grows
+        // inward (never off the left/right/top/bottom of the viewport). Delegated on
+        // the document since avatars are re-created whenever rosters re-render.
+        function setAvatarZoomOrigin(el) {
+            const rect = el.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const originX = cx < window.innerWidth * 0.25 ? 'left' : (cx > window.innerWidth * 0.75 ? 'right' : 'center');
+            const originY = cy < window.innerHeight * 0.25 ? 'top' : (cy > window.innerHeight * 0.75 ? 'bottom' : 'center');
+            el.style.transformOrigin = `${originX} ${originY}`;
+        }
+        document.addEventListener('mouseenter', (e) => {
+            if (e.target.classList && e.target.classList.contains('profile-avatar')) {
+                setAvatarZoomOrigin(e.target);
+            }
+        }, true);
+        document.addEventListener('touchstart', (e) => {
+            const avatar = e.target.closest && e.target.closest('.profile-avatar');
+            if (avatar) setAvatarZoomOrigin(avatar);
+        }, { passive: true });
+
+        // Position the (fixed-position) subtitle dropdown directly above its title
+        // segment, using real viewport coordinates so it is never clipped by the
+        // timeline's scrolling container and always stays fully on screen.
         function repositionDropdown(segment) {
             const dropdown = segment.querySelector(':scope > .subtitle-dropdown');
             if (!dropdown) return;
-            // reset to default centered position before measuring
-            dropdown.style.transform = 'translateX(-50%)';
-            requestAnimationFrame(() => {
-                const rect = dropdown.getBoundingClientRect();
-                const margin = 8;
-                let shift = 0;
-                if (rect.left < margin) {
-                    shift = margin - rect.left;
-                } else if (rect.right > window.innerWidth - margin) {
-                    shift = (window.innerWidth - margin) - rect.right;
-                }
-                if (shift !== 0) {
-                    dropdown.style.transform = `translateX(calc(-50% + ${shift}px))`;
-                }
-            });
+            const margin = 8;
+            const gap = 10;
+            const segRect = segment.getBoundingClientRect();
+            const ddRect = dropdown.getBoundingClientRect();
+            let left = segRect.left + (segRect.width / 2) - (ddRect.width / 2);
+            left = Math.max(margin, Math.min(left, window.innerWidth - ddRect.width - margin));
+            let top = segRect.top - ddRect.height - gap;
+            top = Math.max(margin, top);
+            dropdown.style.left = `${left}px`;
+            dropdown.style.top = `${top}px`;
         }
+
+        // Keep an open dropdown aligned with its segment while the timeline scrolls horizontally
+        timelineContainer.addEventListener('scroll', () => {
+            const openSegment = document.querySelector('.title-segment.dropdown-open');
+            if (openSegment) repositionDropdown(openSegment);
+        }, { passive: true });
 
         function getGroupForIndex(index) {
             const groups = buildGroups();
@@ -1826,18 +1926,43 @@
             `;
         }
 
+        // Compact badge (icon + name only) used for the mobile edge-of-map rosters
+        function createEdgeBadge(data, faction, isDragon) {
+            return `
+                <div class="edge-profile ${data.status}">
+                    ${buildAvatar(data.name, faction, isDragon)}
+                    <span class="edge-profile-name">${data.name}</span>
+                </div>
+            `;
+        }
+
+        function renderEdgeRoster(elId, commanders, dragons, faction) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            const entries = [
+                ...(commanders || []).map(d => ({ d, isDragon: false })),
+                ...(dragons || []).map(d => ({ d, isDragon: true })),
+            ];
+            el.innerHTML = entries.map(({ d, isDragon }) => createEdgeBadge(d, faction, isDragon)).join('');
+        }
+
         function renderRosters(rosters) {
             if(!rosters) {
                 document.getElementById('black-commanders').innerHTML = '<div class="profile-sub">None remain</div>';
                 document.getElementById('black-dragons').innerHTML = '<div class="profile-sub">None remain</div>';
                 document.getElementById('green-commanders').innerHTML = '<div class="profile-sub">None remain</div>';
                 document.getElementById('green-dragons').innerHTML = '<div class="profile-sub">None remain</div>';
+                renderEdgeRoster('edge-roster-black', [], [], 'black');
+                renderEdgeRoster('edge-roster-green', [], [], 'green');
                 return;
             }
             document.getElementById('black-commanders').innerHTML = rosters.blacks?.commanders?.map(d => createProfileCard(d, 'black', false)).join('') || '<div class="profile-sub">None remain</div>';
             document.getElementById('black-dragons').innerHTML = rosters.blacks?.dragons?.map(d => createProfileCard(d, 'black', true)).join('') || '<div class="profile-sub">None remain</div>';
             document.getElementById('green-commanders').innerHTML = rosters.greens?.commanders?.map(d => createProfileCard(d, 'green', false)).join('') || '<div class="profile-sub">None remain</div>';
             document.getElementById('green-dragons').innerHTML = rosters.greens?.dragons?.map(d => createProfileCard(d, 'green', true)).join('') || '<div class="profile-sub">None remain</div>';
+
+            renderEdgeRoster('edge-roster-black', rosters.blacks?.commanders, rosters.blacks?.dragons, 'black');
+            renderEdgeRoster('edge-roster-green', rosters.greens?.commanders, rosters.greens?.dragons, 'green');
         }
 
 
@@ -1863,10 +1988,10 @@
         if (detailCloseBtn) {
             detailCloseBtn.addEventListener('click', closeDetailOverlay);
         }
+
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && document.body.classList.contains('detail-open')) {
-                closeDetailOverlay();
-            }
+            if (e.key !== 'Escape') return;
+            if (document.body.classList.contains('detail-open')) closeDetailOverlay();
         });
 
         // EXAGGERATED HIGH-VELOCITY FIRE PARTICLE SIMULATOR
