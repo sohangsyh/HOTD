@@ -23,6 +23,9 @@
             overflow: hidden;
             letter-spacing: 0.02em;
             position: relative;
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
         }
 
         /* EXAGGERATED HIGH-INTENSITY BACKGROUND FLAMES */
@@ -85,6 +88,12 @@
             cursor: pointer;
             padding: 4px;
             filter: drop-shadow(0 0 4px rgba(241, 184, 20, 0.3));
+            min-width: 44px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .volume-bar-track {
@@ -185,6 +194,54 @@
             justify-content: center;
             padding: 20px;
             background: rgba(0,0,0,0.2);
+        }
+
+        /* Mobile-only "Detail" button (top-left of the map) that opens the full
+           description as a full-screen overlay, and the button that closes it. */
+        .detail-open-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            background: rgba(9, 9, 12, 0.85);
+            border: 1px solid rgba(241, 184, 20, 0.4);
+            color: #f1b814;
+            font-family: 'Inter', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            min-height: 40px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .detail-open-btn:active {
+            background: rgba(241, 184, 20, 0.15);
+        }
+
+        .detail-close-btn {
+            display: none;
+            align-self: flex-end;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #e4e4e7;
+            font-size: 16px;
+            line-height: 1;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body.detail-open .sidebar-left .detail-close-btn {
+            display: flex;
         }
 
         svg {
@@ -298,8 +355,10 @@
             position: relative;
             cursor: pointer;
             transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s;
+            -webkit-tap-highlight-color: transparent;
         }
-        .profile-avatar:hover {
+        .profile-avatar:hover,
+        .profile-avatar:active {
             transform: scale(4);
             z-index: 50;
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(241, 184, 20, 0.55);
@@ -318,6 +377,9 @@
             z-index: 10;
             position: relative;
             width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .timeline-wrapper {
@@ -325,6 +387,8 @@
             display: flex;
             align-items: stretch;
             height: 72px;
+            flex: 1;
+            min-width: 0;
         }
 
         .timeline-line {
@@ -512,6 +576,176 @@
             border-top: 1px solid rgba(255, 255, 255, 0.08);
         }
         .legend-item { display: flex; align-items: center; gap: 8px; }
+        /* RESPONSIVE DESIGN */
+        @media (max-width: 1400px) {
+            .sidebar-left { width: 300px; }
+            .sidebar-right { width: 320px; }
+        }
+
+        @media (max-width: 1200px) {
+            .sidebar-left { width: 280px; padding: 20px 15px; }
+            .sidebar-right { width: 280px; padding: 20px 15px; }
+            .fire-dot { width: 18px; height: 18px; }
+            .title-segment { height: 50px; }
+            .subtitle-dropdown { bottom: 65px; }
+        }
+
+        @media (max-width: 992px) {
+            body { flex-direction: column; }
+
+            /* Let main-container's children become direct flex items of <body>,
+               so map / profiles / timeline / description can be freely reordered
+               by priority: map > active field profiles > timeline > description */
+            .main-container { display: contents; }
+
+            .map-container { order: 1; flex: 1 1 auto; min-height: 220px; }
+
+            .sidebar-right {
+                order: 2;
+                width: 100%;
+                border-left: none;
+                border-top: 1px solid rgba(255, 255, 255, 0.07);
+                flex: 0 0 auto;
+                max-height: 38vh;
+                overflow-y: auto;
+            }
+
+            #scroll-timeline-container { order: 3; flex: 0 0 auto; }
+
+            /* Description panel becomes a full-screen detail overlay on mobile,
+               opened via the "Detail" button on the map and closed via its own close button. */
+            .sidebar-left {
+                display: none;
+                order: 4;
+            }
+            body.detail-open .sidebar-left {
+                display: flex;
+                position: fixed;
+                inset: 0;
+                z-index: 200;
+                width: 100%;
+                height: 100%;
+                max-height: none;
+                background: rgba(5, 5, 7, 0.98);
+                padding: 60px 20px 20px;
+                overflow-y: auto;
+                flex-direction: column;
+                border: none;
+                box-shadow: none;
+            }
+
+            .detail-open-btn {
+                display: flex;
+                position: absolute;
+                top: 10px;
+                left: 10px;
+                z-index: 20;
+            }
+
+            header { order: 0; }
+            header h1 { font-size: 24px; }
+            header p { font-size: 8px; letter-spacing: 1.5px; }
+
+            /* Timeline becomes a horizontally-scrollable strip; the toggle button is removed */
+            .timeline-wrapper {
+                display: flex;
+                overflow-x: auto;
+                overflow-y: hidden;
+                -webkit-overflow-scrolling: touch;
+                justify-content: flex-start;
+                scrollbar-width: thin;
+            }
+            .timeline-wrapper::-webkit-scrollbar { height: 4px; }
+            .timeline-wrapper::-webkit-scrollbar-thumb { background: rgba(241, 184, 20, 0.4); border-radius: 2px; }
+            .timeline-line, .timeline-progress { display: none; }
+
+            .fire-dot { width: 16px; height: 16px; }
+            .title-segment { height: 48px; padding: 0 6px; flex: 0 0 auto; min-width: 72px; }
+            .title-segment:hover .subtitle-dropdown { display: flex; }
+
+            .profile-card { padding: 5px 8px; font-size: 10px; gap: 7px; margin-bottom: 3px; }
+            .profile-avatar { width: 24px; height: 24px; font-size: 9px; }
+            .profile-name { font-size: 10px; }
+            .profile-sub { font-size: 8.5px; margin-top: 1px; }
+
+            .subtitle-label { font-size: 8px; max-width: 70px; }
+            .subtitle-node { width: 70px; padding: 8px 12px 6px; }
+
+            .event-type-tag { font-size: 8px; padding: 2px 5px; margin-bottom: 6px; }
+            .event-title { font-size: 13px; margin-bottom: 6px; }
+            .event-desc { font-size: 10.5px; line-height: 1.45; }
+            .roster-label { font-size: 8px; }
+            .roster-group { gap: 4px; }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar-right { width: 100%; max-height: 34vh; overflow-y: auto; }
+
+            header { padding: 15px 10px; }
+            header h1 { font-size: 20px; }
+            header p { font-size: 7px; }
+
+            .volume-control { top: 8px; right: 8px; gap: 6px; }
+            .volume-icon { font-size: 12px; padding: 3px; }
+            .volume-bar-track { width: 50px; height: 4px; }
+
+            .fire-dot { width: 14px; height: 14px; }
+            .title-segment { height: 45px; font-size: 11px; padding: 0 4px; }
+            .subtitle-dropdown { bottom: 60px; max-width: 95vw; }
+
+            .profile-card { padding: 4px 6px; font-size: 9px; gap: 6px; margin-bottom: 2px; }
+            .profile-avatar { width: 22px; height: 22px; font-size: 8px; }
+            .profile-name { font-size: 9px; }
+            .profile-sub { font-size: 8px; margin-top: 0; }
+
+            .subtitle-node { width: 65px; padding: 6px 10px 5px; }
+            .subtitle-label { font-size: 7px; max-width: 65px; }
+
+            .sidebar-left { max-height: 84px; padding: 8px 12px; }
+            .event-panel { padding: 12px; }
+            .event-type-tag { font-size: 7px; padding: 2px 4px; }
+            .event-title { font-size: 12px; }
+            .event-desc { font-size: 10px; }
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 0; }
+            .sidebar-right { width: 100%; max-height: 32vh; }
+
+            header { padding: 12px 8px; }
+            header h1 { font-size: 18px; margin: 0; }
+            header p { font-size: 6.5px; letter-spacing: 1px; }
+
+            .volume-control { top: 6px; right: 6px; gap: 4px; }
+            .volume-icon { font-size: 11px; padding: 2px; }
+            .volume-bar-track { width: 40px; height: 3px; }
+
+            .info-panel { padding: 10px; }
+            .event-type-tag { font-size: 6px; padding: 1px 3px; }
+            .event-title { font-size: 11px; }
+            .event-desc { font-size: 9.5px; }
+            .sidebar-left { max-height: 72px; padding: 6px 10px; }
+
+            .fire-dot { width: 12px; height: 12px; }
+            .title-segment { height: 40px; font-size: 10px; padding: 0 3px; }
+            .subtitle-dropdown { bottom: 55px; }
+
+            .profile-card { padding: 3px 5px; font-size: 8px; gap: 5px; }
+            .profile-avatar { width: 20px; height: 20px; font-size: 7px; }
+            .profile-name { font-size: 8px; }
+            .profile-sub { font-size: 7px; }
+
+            .subtitle-node { width: 60px; padding: 5px 8px; }
+            .subtitle-label { font-size: 6px; max-width: 60px; }
+
+            .roster-group { gap: 2px; }
+        }
+
+        @media (orientation: landscape) and (max-height: 600px) {
+            .sidebar-left, .sidebar-right { max-height: 300px; overflow-y: auto; }
+            header { padding: 10px; }
+            header h1 { font-size: 18px; }
+        }
     </style>
 </head>
 <body>
@@ -535,6 +769,7 @@
     <div class="main-container">
         <!-- LEFT CONTROL BOARD -->
         <div class="sidebar-left">
+            <button class="detail-close-btn" id="detail-close-btn" aria-label="Close details" title="Close">✕</button>
             <div class="info-panel">
                 <span class="event-type-tag" id="event-type">Phase</span>
                 <h2 class="event-title" id="event-title">Loading Matrix</h2>
@@ -555,6 +790,7 @@
 
         <!-- VECTOR MAP COMPONENT -->
         <div class="map-container">
+            <button class="detail-open-btn" id="detail-open-btn" title="View details">ℹ️ Detail</button>
             <svg viewBox="0 0 400 600">
                 <defs>
                     <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -1462,6 +1698,10 @@
                     const subDot = sn.querySelector('.fire-dot');
                     setFireDotActive(subDot, snActive);
                 });
+                // Keep the active segment in view on the horizontally-scrollable mobile timeline
+                if (nowActive && isTitle) {
+                    seg.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                }
             });
 
             // Update progress bar based on active group
@@ -1601,6 +1841,33 @@
         }
 
 
+
+        // MOBILE DETAIL OVERLAY: "Detail" button on the map opens the full
+        // description as a full-screen overlay; the close button dismisses it.
+        const detailOpenBtn = document.getElementById('detail-open-btn');
+        const detailCloseBtn = document.getElementById('detail-close-btn');
+
+        function openDetailOverlay() {
+            document.body.classList.add('detail-open');
+            if (detailOpenBtn) detailOpenBtn.setAttribute('aria-expanded', 'true');
+        }
+        function closeDetailOverlay() {
+            document.body.classList.remove('detail-open');
+            if (detailOpenBtn) detailOpenBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        if (detailOpenBtn) {
+            detailOpenBtn.setAttribute('aria-expanded', 'false');
+            detailOpenBtn.addEventListener('click', openDetailOverlay);
+        }
+        if (detailCloseBtn) {
+            detailCloseBtn.addEventListener('click', closeDetailOverlay);
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.body.classList.contains('detail-open')) {
+                closeDetailOverlay();
+            }
+        });
 
         // EXAGGERATED HIGH-VELOCITY FIRE PARTICLE SIMULATOR
         const canvas = document.getElementById('fire-canvas');
