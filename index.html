@@ -497,8 +497,8 @@
         .fire-dot canvas {
             position: absolute;
             top: 0; left: 0;
-            width: 32px;
-            height: 32px;
+            width: 100%;
+            height: 100%;
             pointer-events: none;
             border-radius: 50%;
         }
@@ -700,9 +700,13 @@
             header h1 { font-size: 24px; }
             header p { font-size: 8px; letter-spacing: 1.5px; }
 
-            /* Timeline becomes a horizontally-scrollable strip; the toggle button is removed */
+            /* Timeline becomes a horizontally-scrollable strip; the toggle button is removed.
+               Segments get real width and can wrap to 2 lines so the label always has
+               enough room and never overlaps the fire-dot of the next segment. */
             .timeline-wrapper {
                 display: flex;
+                align-items: flex-start;
+                height: 80px;
                 overflow-x: auto;
                 overflow-y: hidden;
                 -webkit-overflow-scrolling: touch;
@@ -714,7 +718,19 @@
             .timeline-line, .timeline-progress { display: none; }
 
             .fire-dot { width: 16px; height: 16px; }
-            .title-segment { height: 48px; padding: 0 6px; flex: 0 0 auto; min-width: 72px; }
+            .title-segment {
+                height: auto;
+                min-height: 68px;
+                padding: 8px 6px 6px;
+                flex: 0 0 auto;
+                min-width: 92px;
+            }
+            .title-label {
+                white-space: normal;
+                font-size: 9px;
+                line-height: 1.2;
+                max-width: 84px;
+            }
             .title-segment:hover .subtitle-dropdown { display: flex; }
 
             .profile-card { padding: 5px 8px; font-size: 10px; gap: 7px; margin-bottom: 3px; }
@@ -749,7 +765,8 @@
             .volume-bar-track { width: 50px; height: 4px; }
 
             .fire-dot { width: 14px; height: 14px; }
-            .title-segment { height: 45px; font-size: 11px; padding: 0 4px; }
+            .title-segment { min-height: 62px; padding: 6px 5px 5px; min-width: 84px; }
+            .title-label { font-size: 8.5px; max-width: 76px; }
             .subtitle-dropdown { max-width: 95vw; }
 
             .profile-card { padding: 4px 6px; font-size: 9px; gap: 6px; margin-bottom: 2px; }
@@ -783,7 +800,8 @@
             .event-desc { font-size: 9.5px; }
 
             .fire-dot { width: 12px; height: 12px; }
-            .title-segment { height: 40px; font-size: 10px; padding: 0 3px; }
+            .title-segment { min-height: 56px; padding: 5px 4px 4px; min-width: 76px; }
+            .title-label { font-size: 8px; max-width: 68px; }
 
             .profile-card { padding: 3px 5px; font-size: 8px; gap: 5px; }
             .profile-avatar { width: 20px; height: 20px; font-size: 7px; }
@@ -1536,8 +1554,11 @@
             const canvas = document.createElement('canvas');
             canvas.width = 64;
             canvas.height = 64;
-            canvas.style.width = '32px';
-            canvas.style.height = '32px';
+            // Always match the (responsive) .fire-dot box size instead of a fixed 32px,
+            // so the canvas never spills out of its shrunk mobile wrapper and overlaps
+            // the title label underneath it.
+            canvas.style.width = '100%';
+            canvas.style.height = '100%';
             wrap.appendChild(canvas);
 
             const ctx = canvas.getContext('2d');
